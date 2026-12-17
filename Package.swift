@@ -1,7 +1,7 @@
 // swift-tools-version: 5.9
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
-// Release version: 4.2.0
+// Release version: 4.3.0
 
 import PackageDescription
 
@@ -19,8 +19,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "idkitFFI",
-            url: "https://github.com/worldcoin/idkit-swift/releases/download/4.2.0/IDKitFFI.xcframework.zip",
-            checksum: "2edcbb057d6d511e54dea47a28872dd1ed76ff0fa3231d276b3e38d085969fae"
+            url: "https://github.com/worldcoin/idkit-swift/releases/download/4.3.0/IDKitFFI.xcframework.zip",
+            checksum: "9c0e57b9d7f3db7aebc79f54de8cb76b6a604898db6fd3ca8c642b6c378a253c"
         ),
         .target(
             name: "IDKit",

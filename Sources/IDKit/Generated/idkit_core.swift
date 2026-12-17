@@ -2641,6 +2641,13 @@ public struct BridgeResponseV1: Equatable, Hashable {
      * The verification level used to generate the proof
      */
     public var verificationLevel: VerificationLevel
+    /**
+     * The `ProveKit` proof of the same statement, from World App versions that send one.
+     *
+     * Opaque: the base64 JSON form of `semaphore_rs::provekit::Proof`, which signup-sequencer
+     * verifies. `IDKit` passes it through without decoding it.
+     */
+    public var provekitProof: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -2656,11 +2663,18 @@ public struct BridgeResponseV1: Equatable, Hashable {
          */nullifierHash: String, 
         /**
          * The verification level used to generate the proof
-         */verificationLevel: VerificationLevel) {
+         */verificationLevel: VerificationLevel, 
+        /**
+         * The `ProveKit` proof of the same statement, from World App versions that send one.
+         *
+         * Opaque: the base64 JSON form of `semaphore_rs::provekit::Proof`, which signup-sequencer
+         * verifies. `IDKit` passes it through without decoding it.
+         */provekitProof: String?) {
         self.proof = proof
         self.merkleRoot = merkleRoot
         self.nullifierHash = nullifierHash
         self.verificationLevel = verificationLevel
+        self.provekitProof = provekitProof
     }
 
     
@@ -2682,7 +2696,8 @@ public struct FfiConverterTypeBridgeResponseV1: FfiConverterRustBuffer {
                 proof: FfiConverterString.read(from: &buf), 
                 merkleRoot: FfiConverterString.read(from: &buf), 
                 nullifierHash: FfiConverterString.read(from: &buf), 
-                verificationLevel: FfiConverterTypeVerificationLevel.read(from: &buf)
+                verificationLevel: FfiConverterTypeVerificationLevel.read(from: &buf), 
+                provekitProof: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -2691,6 +2706,7 @@ public struct FfiConverterTypeBridgeResponseV1: FfiConverterRustBuffer {
         FfiConverterString.write(value.merkleRoot, into: &buf)
         FfiConverterString.write(value.nullifierHash, into: &buf)
         FfiConverterTypeVerificationLevel.write(value.verificationLevel, into: &buf)
+        FfiConverterOptionString.write(value.provekitProof, into: &buf)
     }
 }
 
@@ -3531,6 +3547,10 @@ public enum AppError: Equatable, Hashable {
      */
     case verificationRejected
     /**
+     * A requested challenge failed; `reason` may provide more detail.
+     */
+    case challengeFailed
+    /**
      * Credential unavailable
      */
     case credentialUnavailable
@@ -3651,53 +3671,55 @@ public struct FfiConverterTypeAppError: FfiConverterRustBuffer {
         
         case 2: return .verificationRejected
         
-        case 3: return .credentialUnavailable
+        case 3: return .challengeFailed
         
-        case 4: return .featureUnavailable
+        case 4: return .credentialUnavailable
         
-        case 5: return .worldId4NotAvailable
+        case 5: return .featureUnavailable
         
-        case 6: return .worldId3NotAvailable
+        case 6: return .worldId4NotAvailable
         
-        case 7: return .malformedRequest
+        case 7: return .worldId3NotAvailable
         
-        case 8: return .invalidNetwork
+        case 8: return .malformedRequest
         
-        case 9: return .inclusionProofPending
+        case 9: return .invalidNetwork
         
-        case 10: return .inclusionProofFailed
+        case 10: return .inclusionProofPending
         
-        case 11: return .unexpectedResponse
+        case 11: return .inclusionProofFailed
         
-        case 12: return .connectionFailed
+        case 12: return .unexpectedResponse
         
-        case 13: return .maxVerificationsReached
+        case 13: return .connectionFailed
         
-        case 14: return .failedByHostApp
+        case 14: return .maxVerificationsReached
         
-        case 15: return .userPresenceFailed
+        case 15: return .failedByHostApp
         
-        case 16: return .invalidRpSignature
+        case 16: return .userPresenceFailed
         
-        case 17: return .nullifierReplayed
+        case 17: return .invalidRpSignature
         
-        case 18: return .duplicateNonce
+        case 18: return .nullifierReplayed
         
-        case 19: return .unknownRp
+        case 19: return .duplicateNonce
         
-        case 20: return .inactiveRp
+        case 20: return .unknownRp
         
-        case 21: return .timestampTooOld
+        case 21: return .inactiveRp
         
-        case 22: return .timestampTooFarInFuture
+        case 22: return .timestampTooOld
         
-        case 23: return .invalidTimestamp
+        case 23: return .timestampTooFarInFuture
         
-        case 24: return .rpSignatureExpired
+        case 24: return .invalidTimestamp
         
-        case 25: return .identityAttributesNotMatched
+        case 25: return .rpSignatureExpired
         
-        case 26: return .genericError
+        case 26: return .identityAttributesNotMatched
+        
+        case 27: return .genericError
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -3715,100 +3737,104 @@ public struct FfiConverterTypeAppError: FfiConverterRustBuffer {
             writeInt(&buf, Int32(2))
         
         
-        case .credentialUnavailable:
+        case .challengeFailed:
             writeInt(&buf, Int32(3))
         
         
-        case .featureUnavailable:
+        case .credentialUnavailable:
             writeInt(&buf, Int32(4))
         
         
-        case .worldId4NotAvailable:
+        case .featureUnavailable:
             writeInt(&buf, Int32(5))
         
         
-        case .worldId3NotAvailable:
+        case .worldId4NotAvailable:
             writeInt(&buf, Int32(6))
         
         
-        case .malformedRequest:
+        case .worldId3NotAvailable:
             writeInt(&buf, Int32(7))
         
         
-        case .invalidNetwork:
+        case .malformedRequest:
             writeInt(&buf, Int32(8))
         
         
-        case .inclusionProofPending:
+        case .invalidNetwork:
             writeInt(&buf, Int32(9))
         
         
-        case .inclusionProofFailed:
+        case .inclusionProofPending:
             writeInt(&buf, Int32(10))
         
         
-        case .unexpectedResponse:
+        case .inclusionProofFailed:
             writeInt(&buf, Int32(11))
         
         
-        case .connectionFailed:
+        case .unexpectedResponse:
             writeInt(&buf, Int32(12))
         
         
-        case .maxVerificationsReached:
+        case .connectionFailed:
             writeInt(&buf, Int32(13))
         
         
-        case .failedByHostApp:
+        case .maxVerificationsReached:
             writeInt(&buf, Int32(14))
         
         
-        case .userPresenceFailed:
+        case .failedByHostApp:
             writeInt(&buf, Int32(15))
         
         
-        case .invalidRpSignature:
+        case .userPresenceFailed:
             writeInt(&buf, Int32(16))
         
         
-        case .nullifierReplayed:
+        case .invalidRpSignature:
             writeInt(&buf, Int32(17))
         
         
-        case .duplicateNonce:
+        case .nullifierReplayed:
             writeInt(&buf, Int32(18))
         
         
-        case .unknownRp:
+        case .duplicateNonce:
             writeInt(&buf, Int32(19))
         
         
-        case .inactiveRp:
+        case .unknownRp:
             writeInt(&buf, Int32(20))
         
         
-        case .timestampTooOld:
+        case .inactiveRp:
             writeInt(&buf, Int32(21))
         
         
-        case .timestampTooFarInFuture:
+        case .timestampTooOld:
             writeInt(&buf, Int32(22))
         
         
-        case .invalidTimestamp:
+        case .timestampTooFarInFuture:
             writeInt(&buf, Int32(23))
         
         
-        case .rpSignatureExpired:
+        case .invalidTimestamp:
             writeInt(&buf, Int32(24))
         
         
-        case .identityAttributesNotMatched:
+        case .rpSignatureExpired:
             writeInt(&buf, Int32(25))
         
         
-        case .genericError:
+        case .identityAttributesNotMatched:
             writeInt(&buf, Int32(26))
+        
+        
+        case .genericError:
+            writeInt(&buf, Int32(27))
         
         }
     }
@@ -4246,6 +4272,252 @@ public func FfiConverterTypeEnvironment_lift(_ buf: RustBuffer) throws -> Enviro
 #endif
 public func FfiConverterTypeEnvironment_lower(_ value: Environment) -> RustBuffer {
     return FfiConverterTypeEnvironment.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Optional detail accompanying a bridge failure.
+ * Unknown strings remain valid responses and deserialize as `Unknown`.
+ */
+
+public enum ErrorReason: Equatable, Hashable {
+    
+    case faceChallengeQuality
+    case faceChallengeMismatch
+    case faceChallengeMissing
+    case faceChallengeIntegrity
+    case faceSelfieQuality
+    case faceSelfieMismatch
+    case faceSelfieTimeout
+    case spoofDetected
+    case ageBelowThreshold
+    case usernameMismatch
+    case biometricRejected
+    case userCancelled
+    case proofFailed
+    case credentialUnavailable
+    case pcpMissing
+    case faceAuthUnavailable
+    case faceAuthFailed
+    case metadataFailed
+    case networkError
+    case serverRejected
+    case clientError
+    case processChallengeFailed
+    case faceQuality
+    case faceMismatch
+    case faceAuthTimeout
+    case legacyProofNotAllowed
+    case unknown
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ErrorReason: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeErrorReason: FfiConverterRustBuffer {
+    typealias SwiftType = ErrorReason
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ErrorReason {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .faceChallengeQuality
+        
+        case 2: return .faceChallengeMismatch
+        
+        case 3: return .faceChallengeMissing
+        
+        case 4: return .faceChallengeIntegrity
+        
+        case 5: return .faceSelfieQuality
+        
+        case 6: return .faceSelfieMismatch
+        
+        case 7: return .faceSelfieTimeout
+        
+        case 8: return .spoofDetected
+        
+        case 9: return .ageBelowThreshold
+        
+        case 10: return .usernameMismatch
+        
+        case 11: return .biometricRejected
+        
+        case 12: return .userCancelled
+        
+        case 13: return .proofFailed
+        
+        case 14: return .credentialUnavailable
+        
+        case 15: return .pcpMissing
+        
+        case 16: return .faceAuthUnavailable
+        
+        case 17: return .faceAuthFailed
+        
+        case 18: return .metadataFailed
+        
+        case 19: return .networkError
+        
+        case 20: return .serverRejected
+        
+        case 21: return .clientError
+        
+        case 22: return .processChallengeFailed
+        
+        case 23: return .faceQuality
+        
+        case 24: return .faceMismatch
+        
+        case 25: return .faceAuthTimeout
+        
+        case 26: return .legacyProofNotAllowed
+        
+        case 27: return .unknown
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ErrorReason, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .faceChallengeQuality:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .faceChallengeMismatch:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .faceChallengeMissing:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .faceChallengeIntegrity:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .faceSelfieQuality:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .faceSelfieMismatch:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .faceSelfieTimeout:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .spoofDetected:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .ageBelowThreshold:
+            writeInt(&buf, Int32(9))
+        
+        
+        case .usernameMismatch:
+            writeInt(&buf, Int32(10))
+        
+        
+        case .biometricRejected:
+            writeInt(&buf, Int32(11))
+        
+        
+        case .userCancelled:
+            writeInt(&buf, Int32(12))
+        
+        
+        case .proofFailed:
+            writeInt(&buf, Int32(13))
+        
+        
+        case .credentialUnavailable:
+            writeInt(&buf, Int32(14))
+        
+        
+        case .pcpMissing:
+            writeInt(&buf, Int32(15))
+        
+        
+        case .faceAuthUnavailable:
+            writeInt(&buf, Int32(16))
+        
+        
+        case .faceAuthFailed:
+            writeInt(&buf, Int32(17))
+        
+        
+        case .metadataFailed:
+            writeInt(&buf, Int32(18))
+        
+        
+        case .networkError:
+            writeInt(&buf, Int32(19))
+        
+        
+        case .serverRejected:
+            writeInt(&buf, Int32(20))
+        
+        
+        case .clientError:
+            writeInt(&buf, Int32(21))
+        
+        
+        case .processChallengeFailed:
+            writeInt(&buf, Int32(22))
+        
+        
+        case .faceQuality:
+            writeInt(&buf, Int32(23))
+        
+        
+        case .faceMismatch:
+            writeInt(&buf, Int32(24))
+        
+        
+        case .faceAuthTimeout:
+            writeInt(&buf, Int32(25))
+        
+        
+        case .legacyProofNotAllowed:
+            writeInt(&buf, Int32(26))
+        
+        
+        case .unknown:
+            writeInt(&buf, Int32(27))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeErrorReason_lift(_ buf: RustBuffer) throws -> ErrorReason {
+    return try FfiConverterTypeErrorReason.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeErrorReason_lower(_ value: ErrorReason) -> RustBuffer {
+    return FfiConverterTypeErrorReason.lower(value)
 }
 
 
@@ -5077,7 +5349,10 @@ public enum ResponseItem: Equatable, Hashable {
          */merkleRoot: String, 
         /**
          * Nullifier (hex string)
-         */nullifier: String
+         */nullifier: String, 
+        /**
+         * Opaque `ProveKit` proof of the same statement (base64), if World App sent one
+         */provekitProof: String?
     )
 
 
@@ -5112,7 +5387,7 @@ public struct FfiConverterTypeResponseItem: FfiConverterRustBuffer {
         case 4: return .session(identifier: try FfiConverterString.read(from: &buf), signalHash: try FfiConverterOptionString.read(from: &buf), issuerSchemaId: try FfiConverterUInt64.read(from: &buf), proof: try FfiConverterSequenceString.read(from: &buf), sessionNullifier: try FfiConverterSequenceString.read(from: &buf), expiresAtMin: try FfiConverterUInt64.read(from: &buf)
         )
         
-        case 5: return .v3(identifier: try FfiConverterString.read(from: &buf), signalHash: try FfiConverterString.read(from: &buf), proof: try FfiConverterString.read(from: &buf), merkleRoot: try FfiConverterString.read(from: &buf), nullifier: try FfiConverterString.read(from: &buf)
+        case 5: return .v3(identifier: try FfiConverterString.read(from: &buf), signalHash: try FfiConverterString.read(from: &buf), proof: try FfiConverterString.read(from: &buf), merkleRoot: try FfiConverterString.read(from: &buf), nullifier: try FfiConverterString.read(from: &buf), provekitProof: try FfiConverterOptionString.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -5165,13 +5440,14 @@ public struct FfiConverterTypeResponseItem: FfiConverterRustBuffer {
             FfiConverterUInt64.write(expiresAtMin, into: &buf)
             
         
-        case let .v3(identifier,signalHash,proof,merkleRoot,nullifier):
+        case let .v3(identifier,signalHash,proof,merkleRoot,nullifier,provekitProof):
             writeInt(&buf, Int32(5))
             FfiConverterString.write(identifier, into: &buf)
             FfiConverterString.write(signalHash, into: &buf)
             FfiConverterString.write(proof, into: &buf)
             FfiConverterString.write(merkleRoot, into: &buf)
             FfiConverterString.write(nullifier, into: &buf)
+            FfiConverterOptionString.write(provekitProof, into: &buf)
             
         }
     }
@@ -5215,7 +5491,7 @@ public enum StatusWrapper: Equatable, Hashable {
     /**
      * Request has failed
      */
-    case failed(error: AppError
+    case failed(error: AppError, reason: ErrorReason?
     )
     /**
      * Network/transport error — safe to retry
@@ -5250,7 +5526,7 @@ public struct FfiConverterTypeStatusWrapper: FfiConverterRustBuffer {
         case 3: return .confirmed(result: try FfiConverterTypeIDKitResult.read(from: &buf)
         )
         
-        case 4: return .failed(error: try FfiConverterTypeAppError.read(from: &buf)
+        case 4: return .failed(error: try FfiConverterTypeAppError.read(from: &buf), reason: try FfiConverterOptionTypeErrorReason.read(from: &buf)
         )
         
         case 5: return .networkingError(error: try FfiConverterTypeAppError.read(from: &buf)
@@ -5277,9 +5553,10 @@ public struct FfiConverterTypeStatusWrapper: FfiConverterRustBuffer {
             FfiConverterTypeIDKitResult.write(result, into: &buf)
             
         
-        case let .failed(error):
+        case let .failed(error,reason):
             writeInt(&buf, Int32(4))
             FfiConverterTypeAppError.write(error, into: &buf)
+            FfiConverterOptionTypeErrorReason.write(reason, into: &buf)
             
         
         case let .networkingError(error):
@@ -5647,6 +5924,30 @@ fileprivate struct FfiConverterOptionTypeEnvironment: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeEnvironment.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeErrorReason: FfiConverterRustBuffer {
+    typealias SwiftType = ErrorReason?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeErrorReason.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeErrorReason.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
